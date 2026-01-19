@@ -1,0 +1,58 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: chats_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: chats_db
+    ports:
+      - "5432:5432" # Пробрасываем порт для тестов
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  migrations:
+    build: .
+    container_name: chats_migrations
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: chats_db
+      DB_PORT: 5432
+      MIGRATIONS_DIR: /app/migrations
+    volumes:
+      - ./migrations:/app/migrations
+    command: sh -c "/app/scripts/migrate.sh"
+    restart: "no"
+
+  api:
+    build: .
+    container_name: chats_api
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+    environment:
+      DB_HOST: postgres
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: chats_db
+      DB_PORT: 5432
+      PORT: 8080
+      MIGRATIONS_DIR: /app/migrations
+    ports:
+      - "8080"
+    volumes:
+      - ./migrations:/app/migrations
+    command: /app/api
+
+volumes:
+  postgres_data:

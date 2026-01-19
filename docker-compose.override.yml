@@ -1,0 +1,15 @@
+services:
+  postgres:
+    ports:
+      - "5433:5432"
+  
+  api:
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      DB_PORT: "5432"
+  
+  migrations:
+    environment:
+      DB_PORT: "5432"
